@@ -4,6 +4,9 @@ export const cells = (page: Page) => page.locator(".cell")
 export const cell = (page: Page, index: number) => cells(page).nth(index)
 export const headline = (page: Page) => page.locator('[data-part="headline"]')
 export const detail = (page: Page) => page.locator('[data-part="detail"]')
+export const portrait = (page: Page) => page.locator('[data-part="portrait"]')
+export const ending = (page: Page) => page.locator('[data-part="ending"]')
+export const lines = (page: Page) => page.locator(".chat [data-line]")
 export const marks = (page: Page) => page.locator('.cell:is([data-side="you"], [data-side="ai"])')
 export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
 
@@ -20,7 +23,7 @@ export async function flip(page: Page, name: string): Promise<void> {
 export const AI_TIMEOUT = 15_000
 
 export async function yourTurnOrOver(page: Page): Promise<string> {
-  await expect(headline(page)).toHaveText(/Your move|You win!|The AI wins|It's a draw/, { timeout: AI_TIMEOUT })
+  await expect(headline(page)).toHaveText(/Your move|You won|You lost|It's a draw/, { timeout: AI_TIMEOUT })
   return (await headline(page).textContent())!
 }
 
@@ -34,6 +37,17 @@ export async function playOut(page: Page, pick: (empty: Locator) => Promise<void
     state = await yourTurnOrOver(page)
   }
   return state
+}
+
+/** The newest thing the opponent said, and whether all of it can be seen. */
+export async function newestLine(page: Page): Promise<{ text: string; visible: boolean }> {
+  return lines(page)
+    .last()
+    .evaluate((line) => {
+      const chat = line.parentElement!.getBoundingClientRect()
+      const box = line.getBoundingClientRect()
+      return { text: line.textContent!, visible: box.top >= chat.top - 1 && box.bottom <= chat.bottom + 1 }
+    })
 }
 
 export async function shoot(page: Page, name: string): Promise<void> {

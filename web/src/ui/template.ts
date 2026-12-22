@@ -2,12 +2,15 @@
 import { LEVELS, type Level } from "../engine/think"
 import { BOARDS, type BoardName } from "../settings"
 import type { Side } from "../game"
+import { face } from "./faces"
 import { LEVEL_NAMES } from "./words"
 
-const segments = (name: string, label: string, choices: readonly (readonly [value: string, text: string])[]) => `
+type Choice = readonly [value: string, text: string, picture?: string]
+
+const segments = (name: string, label: string, choices: readonly Choice[]) => `
   <fieldset class="segments">
     <legend class="spoken">${label}</legend>
-    ${choices.map(([value, text]) => `<label><input type="radio" name="${name}" value="${value}"><span>${text}</span></label>`).join("")}
+    ${choices.map(([value, text, picture = ""]) => `<label><input type="radio" name="${name}" value="${value}"><span>${picture}${text}</span></label>`).join("")}
   </fieldset>`
 
 const toggle = (name: string, title: string, about: string) => `
@@ -39,17 +42,26 @@ export const TEMPLATE = `
 <div class="layout">
   <div class="setup">
     ${segments("board", "Board", boards.map((board) => [board, board.replace("x", "×")] as const))}
-    ${segments("level", "Level", levels.map((level) => [level, LEVEL_NAMES[level]] as const))}
+    ${segments("level", "Level", levels.map((level) => [level, LEVEL_NAMES[level], face(level)] as const))}
   </div>
 
-  <div class="status" role="status">
-    <strong data-part="headline"></strong>
-    <span data-part="detail"></span>
-  </div>
+  <section class="opponent" aria-label="Your opponent">
+    <div class="portrait"><span class="faces" data-part="portrait"></span><b data-part="name"></b><i class="snore" aria-hidden="true">z</i></div>
+    <div class="chat" role="log" data-part="chat"><p class="typing" aria-hidden="true"><i></i><i></i><i></i></p></div>
+    <p class="status" role="status"><strong data-part="headline"></strong> <span data-part="detail"></span></p>
+  </section>
 
   <div class="tray">
     <div class="board" role="group" aria-label="Board"></div>
     <svg class="strike" aria-hidden="true"><line pathLength="1"/></svg>
+    <div class="ending" data-part="ending" hidden>
+      <span class="faces pose" data-part="pose"></span>
+      <strong data-part="ending-title"></strong>
+      <div>
+        <button type="button" class="action" data-action="new">Rematch</button>
+        <button type="button" class="action quiet" data-action="look">See the board</button>
+      </div>
+    </div>
   </div>
 
   <div class="actions">
@@ -69,6 +81,7 @@ export const TEMPLATE = `
 
   <section class="mind" aria-labelledby="mind-title">
     <h2 id="mind-title">How it thinks</h2>
+    <p data-part="about"></p>
     ${toggle("scores", "Show scores", "What the AI thought of each square on its last move")}
     <p class="legend" data-part="legend">
       <span class="good-ai">Blue</span> squares suited the AI. <span class="good-you">Orange</span> suited you.

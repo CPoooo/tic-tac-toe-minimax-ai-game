@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { AI_TIMEOUT, button, cell, cells, choose, detail, flip, headline, marks, playOut, shoot, yourTurnOrOver } from "./helpers"
+import { AI_TIMEOUT, button, cell, cells, choose, detail, ending, flip, headline, lines, marks, newestLine, playOut, portrait, shoot, yourTurnOrOver } from "./helpers"
 
 const BOARDS = ["3×3", "4×4", "5×5", "7×7"]
 const LEVELS = ["Easy", "Medium", "Hard", "Max"]
@@ -12,8 +12,11 @@ test("a whole game by touch or mouse", async ({ page, hasTouch }) => {
   await shoot(page, "01-open")
   await choose(page, "Max")
   const end = await playOut(page, (empty) => (hasTouch ? empty.first().tap() : empty.first().click()))
-  expect(["The AI wins", "It's a draw"]).toContain(end)
+  expect(["You lost", "It's a draw"]).toContain(end)
+  await expect(ending(page)).toBeVisible()
   await shoot(page, "02-over")
+  await button(page, "See the board").click()
+  await expect(ending(page)).toBeHidden()
   await button(page, "New game").click()
   await expect(marks(page)).toHaveCount(0)
 })
@@ -52,7 +55,7 @@ for (const board of BOARDS) {
         await yourTurnOrOver(page)
         await shoot(page, `03-${size}-${level.toLowerCase()}-thinking-shown`)
       })
-      if (board === "3×3" && ["Hard", "Max"].includes(level)) expect(end).not.toBe("You win!")
+      if (board === "3×3" && ["Hard", "Max"].includes(level)) expect(end).not.toBe("You won")
       await shoot(page, `04-${size}-${level.toLowerCase()}-over`)
     })
   }
@@ -89,6 +92,49 @@ test("the page keeps responding while Max thinks about 7×7", async ({ page }) =
   await button(page, "Undo").click()
   await expect(marks(page)).toHaveCount(0)
   await expect(headline(page)).toHaveText("Your move")
+})
+
+const OPPONENTS = [
+  { level: "Easy", name: "Biscuit" },
+  { level: "Medium", name: "Spike" },
+  { level: "Hard", name: "Beatrix" },
+  { level: "Max", name: "Max" },
+]
+
+for (const { level, name } of OPPONENTS) {
+  test(`${name} talks, nods off and wakes up`, async ({ page }) => {
+    await page.clock.install()
+    await page.reload()
+    await choose(page, level)
+    await expect(page.locator('[data-part="name"]')).toHaveText(name)
+    await page.clock.runFor(1500)
+    expect((await newestLine(page)).visible).toBe(true)
+    await shoot(page, `08-${name}-hello`)
+    await page.clock.runFor(14_000)
+    await expect(portrait(page)).toHaveAttribute("data-mood", "drowsy")
+    await page.clock.runFor(14_000)
+    await expect(portrait(page)).toHaveAttribute("data-mood", "asleep")
+    await shoot(page, `09-${name}-asleep`)
+    const said = await lines(page).count()
+    await cell(page, 4).click()
+    await page.clock.runFor(1000)
+    await expect(portrait(page)).not.toHaveAttribute("data-mood", "asleep")
+    await expect.poll(() => lines(page).count()).toBeGreaterThan(said)
+  })
+}
+
+test("losing hands the board to the opponent, and Rematch starts again", async ({ page }) => {
+  await choose(page, "4×4")
+  await choose(page, "Hard")
+  await choose(page, "AI starts")
+  // The starter wins 4×4 by force, and taking the first empty square puts up no fight.
+  expect(await playOut(page, (empty) => empty.first().click())).toBe("You lost")
+  await expect(ending(page)).toContainText("You lost, dear")
+  await expect(page.locator('[data-part="pose"]')).toHaveAttribute("data-mood", "pleased")
+  await shoot(page, "11-lost")
+  await button(page, "Rematch").click()
+  await expect(ending(page)).toBeHidden()
+  await expect(marks(page)).toHaveCount(1, { timeout: AI_TIMEOUT })
 })
 
 test("hint marks one square", async ({ page }) => {

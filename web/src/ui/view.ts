@@ -1,10 +1,14 @@
 /** Draws a snapshot of the game, and reports what the player does. Holds no game state. */
+import type { Mood } from "../banter"
+import type { Chat } from "../conversation"
 import { isDecided, Position } from "../engine/position"
 import type { Comparison, Progress, Thought } from "../engine/think"
 import { sideOf, type Game, type Outcome, type Side } from "../game"
+import { OPPONENTS } from "../opponents"
 import type { Settings } from "../settings"
+import { face } from "./faces"
 import { MARKS, TEMPLATE } from "./template"
-import { aboutComparison, contenderName, shortScore, squareName, status } from "./words"
+import { aboutComparison, aboutOpponent, contenderName, endingTitle, shortScore, squareName, status } from "./words"
 
 export type Tally = { readonly wins: number; readonly draws: number; readonly losses: number }
 
@@ -21,9 +25,13 @@ export type Snapshot = {
   readonly hinting: boolean
   readonly comparison: Comparison | null
   readonly comparing: boolean
+  readonly chat: Chat
+  readonly mood: Mood
+  /** The big ending is over the board. */
+  readonly ending: boolean
 }
 
-export type Action = "new" | "undo" | "hint" | "compare"
+export type Action = "new" | "undo" | "hint" | "compare" | "look"
 
 export type Handlers = {
   play(cell: number): void
@@ -77,7 +85,9 @@ export class View {
     this.setText("wins", String(tally.wins))
     this.setText("draws", String(tally.draws))
     this.setText("losses", String(tally.losses))
+    this.setText("about", aboutOpponent(settings))
     this.renderSettings(settings)
+    this.renderOpponent(now)
     this.renderBoard(now)
     this.renderStrike(game, outcome)
     this.renderComparison(now)
@@ -96,6 +106,45 @@ export class View {
       input.checked = input.type === "radio" ? value === input.value : value === true
     }
     this.part("legend").hidden = !settings.scores
+  }
+
+  private renderOpponent({ settings, outcome, chat, mood, ending }: Snapshot): void {
+    const { level } = settings
+    if (this.game.dataset.level !== level) {
+      this.game.dataset.level = level
+      this.part("portrait").innerHTML = face(level)
+      this.part("pose").innerHTML = face(level)
+      this.setText("name", OPPONENTS[level].name)
+    }
+    this.part("portrait").dataset.mood = mood
+    this.part("ending").hidden = !ending
+    if (ending) {
+      this.setText("ending-title", endingTitle(settings, outcome))
+      this.part("pose").dataset.mood = outcome.kind === "won" && outcome.by === "ai" ? "pleased" : mood
+    }
+    this.renderChat(chat)
+  }
+
+  private renderChat({ lines, typing }: Chat): void {
+    const log = this.part("chat")
+    const dots = this.find(".typing")
+    const kept = new Set(lines.map(({ id }) => String(id)))
+    const shown = new Set<string>()
+    for (const bubble of log.querySelectorAll<HTMLElement>("[data-line]")) {
+      if (kept.has(bubble.dataset.line!)) shown.add(bubble.dataset.line!)
+      else bubble.remove()
+    }
+    const added = lines.filter(({ id }) => !shown.has(String(id)))
+    for (const { id, text } of added) {
+      const bubble = document.createElement("p")
+      bubble.dataset.line = String(id)
+      bubble.textContent = text
+      dots.before(bubble)
+    }
+    if (added.length > 0 || dots.classList.contains("shown") !== typing) {
+      dots.classList.toggle("shown", typing)
+      log.scrollTop = log.scrollHeight
+    }
   }
 
   private renderBoard({ settings, game, outcome, thought, thoughtStones, hint }: Snapshot): void {

@@ -1,8 +1,9 @@
-/** Everything the game says. Claims about the AI are made here and nowhere else. */
+/** Everything the game itself says. What the opponents say is in opponents.ts. */
 import { decidedAt, isDecided } from "../engine/position"
 import type { Comparison, Level, Progress, Thought } from "../engine/think"
 import { best, type SearchOptions } from "../engine/search"
 import type { Game, Outcome } from "../game"
+import { OPPONENTS } from "../opponents"
 import { BOARDS, type Settings } from "../settings"
 
 export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
@@ -13,10 +14,10 @@ export const LEVEL_NAMES: Readonly<Record<Level, string>> = {
 }
 
 const LEVEL_FACTS: Readonly<Record<Level, string>> = {
-  easy: "The AI looks 1 move ahead and slips about 1 move in 3.",
-  medium: "The AI looks 2 moves ahead and slips about 1 move in 8.",
-  hard: "The AI looks 4 moves ahead.",
-  max: "The AI looks as far ahead as it can in 3 seconds.",
+  easy: "looks 1 move ahead and slips about 1 move in 3.",
+  medium: "looks 2 moves ahead and slips about 1 move in 8.",
+  hard: "looks 4 moves ahead.",
+  max: "looks as far ahead as it can in 3 seconds.",
 }
 
 const count = (n: number, noun: string) => `${n.toLocaleString("en-US")} ${noun}${n === 1 ? "" : "s"}`
@@ -26,19 +27,12 @@ export function cannotLose({ board, level }: Settings): boolean {
   return board === "3x3" && (level === "hard" || level === "max")
 }
 
-function opening(settings: Settings): string {
-  const goal = `Get ${BOARDS[settings.board].run} in a row.`
-  if (cannotLose(settings)) return `${goal} The AI can't lose here, so a draw is a good result.`
-  if (settings.board === "4x4" && settings.starter === "you") return `${goal} Whoever starts can force a win. Can you find it?`
-  return `${goal} ${LEVEL_FACTS[settings.level]}`
-}
-
-function aboutThought({ slipped, last, positions }: Thought): string {
-  if (slipped) return "That was a slip. It picked a random square."
-  const { score } = best(last.scores)
-  if (isDecided(score)) return score > 0 ? "It has found a forced win." : "It can see a way for you to win."
-  if (last.complete) return "It searched to the end. With best play, this is a draw."
-  return `It looked ${count(last.depth, "move")} ahead at ${count(positions, "position")}.`
+/** The plain facts about this opponent on this board, with no attitude. */
+export function aboutOpponent(settings: Settings): string {
+  const fact = `${OPPONENTS[settings.level].name} ${LEVEL_FACTS[settings.level]}`
+  if (cannotLose(settings)) return `${fact} It can't lose on 3×3, so the best you can do is a draw.`
+  if (settings.board === "4x4") return `${fact} On 4×4, whoever starts can force a win.`
+  return fact
 }
 
 export type Moment = {
@@ -51,29 +45,43 @@ export type Moment = {
   readonly hinting: boolean
 }
 
+/** `detail` shares one line with `headline` on a phone, so keep it to a few words. */
 export type Status = { readonly headline: string; readonly detail: string }
 
 export function status({ settings, game, outcome, thought, progress, hint, hinting }: Moment): Status {
-  if (outcome.kind === "draw") return { headline: "It's a draw", detail: "Neither side left an opening." }
+  if (outcome.kind === "draw") return { headline: "It's a draw", detail: "nobody gets a line" }
   if (outcome.kind === "won") {
     return outcome.by === "you"
-      ? { headline: "You win!", detail: thought?.slipped ? "It slipped, and you made it pay." : "You saw further than it did." }
-      : { headline: "The AI wins", detail: "Undo takes you back to your last choice." }
+      ? { headline: "You won", detail: "in a row, fair and square" }
+      : { headline: "You lost", detail: "Undo goes back a move" }
   }
   if (outcome.turn === "ai") {
-    const detail = progress ? `${count(progress.depth, "move")} ahead, ${count(progress.positions, "position")}` : "Looking ahead"
-    return { headline: "Thinking…", detail }
+    return { headline: "Thinking…", detail: progress ? `${progress.depth} ahead, ${count(progress.positions, "position")}` : "" }
   }
-  if (hinting) return { headline: "Finding you a move…", detail: "Searching from your side" }
+  if (hinting) return { headline: "Finding you a move…", detail: "" }
   if (hint) return { headline: `Try ${squareName(hint.cell, game.rules.size)}`, detail: aboutHint(hint) }
-  return { headline: "Your move", detail: thought ? aboutThought(thought) : opening(settings) }
+  return { headline: "Your move", detail: thought ? aboutThought(thought) : `${BOARDS[settings.board].run} in a row wins` }
+}
+
+function aboutThought({ slipped, last, positions }: Thought): string {
+  if (slipped) return "that was a slip"
+  const { score } = best(last.scores)
+  if (isDecided(score)) return score > 0 ? "it has a forced win" : "you have a forced win"
+  if (last.complete) return "heading for a draw"
+  return `it looked ${last.depth} ahead, ${count(positions, "position")}`
 }
 
 function aboutHint({ last }: Thought): string {
   const { score } = best(last.scores)
-  if (isDecided(score)) return score > 0 ? "It leads to a forced win." : "The AI can force a win, but this holds out longest."
-  if (last.complete) return "It holds the draw. Nothing here forces a win."
-  return `It looks best ${count(last.depth, "move")} ahead. That isn't the end of the game.`
+  if (isDecided(score)) return score > 0 ? "it forces a win" : "it holds out longest"
+  return last.complete ? "it holds the draw" : `best ${last.depth} ahead`
+}
+
+/** The big words when a game ends. */
+export function endingTitle(settings: Settings, outcome: Outcome): string {
+  const { endings } = OPPONENTS[settings.level]
+  if (outcome.kind === "won") return outcome.by === "ai" ? endings.lost : endings.won
+  return (cannotLose(settings) && endings.drawSure) || endings.draw
 }
 
 export function squareName(cell: number, size: number): string {
