@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
 defaults:
   run:
     working-directory: web
@@ -17,7 +21,7 @@ defaults:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,13 +32,25 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The browsers come ready installed. Keep this version equal to @playwright/test in package-lock.json.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, android, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
       - run: npm run build
       - run: npm run build:arcade
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --project=${{ matrix.device }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots-and-traces
+          name: ${{ matrix.device }}
           path: web/test-results
           retention-days: 7
