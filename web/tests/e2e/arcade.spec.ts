@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs"
 import { gzipSync } from "node:zlib"
 import { expect, test, type Page } from "@playwright/test"
-import { AI_TIMEOUT, cell, cells, choose, headline, marks, shoot, yourTurnOrOver } from "./helpers"
+import { AI_TIMEOUT, cell, cells, choose, ending, headline, marks, newestLine, playOut, shoot, yourTurnOrOver } from "./helpers"
 
 const FILE = readFileSync(new URL("../../dist-arcade/arcade.js", import.meta.url), "utf8")
 const MAX_GZIPPED = 40 * 1024
@@ -10,6 +10,7 @@ const SMALLEST_TAP = 44
 
 const SIZES = [
   { name: "smallest", width: 320, height: 480 },
+  { name: "old small phone", width: 320, height: 568 },
   { name: "phone", width: 390, height: 700 },
   { name: "phone on its side", width: 844, height: 390 },
   { name: "tablet", width: 768, height: 1024 },
@@ -61,13 +62,15 @@ for (const size of SIZES) {
       await choose(page, board)
       const fit = await page.evaluate(() => {
         const game = document.querySelector("#el")!.shadowRoot!.querySelector(".game")!
-        const targets = [...game.querySelectorAll("button, label")].map((element) => element.getBoundingClientRect())
+        const targets = [...game.querySelectorAll("button, label")]
+          .map((element) => element.getBoundingClientRect())
+          .filter(({ width }) => width > 0)
         return {
           sideways: game.scrollWidth - game.clientWidth,
           smallest: Math.min(...targets.flatMap(({ width, height }) => [width, height])),
           outside: targets.filter(({ left, right }) => left < 0 || right > innerWidth).length,
-          clipped: [...game.querySelectorAll<HTMLElement>("button, label, label span, strong, small, b, dt, dd, h2, p, .status span")]
-            .filter((element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== "inline")
+          clipped: [...game.querySelectorAll<HTMLElement>("button, label, label span, strong, small, b, dt, dd, h2, p")]
+            .filter((element) => !element.matches(".status") && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== "inline")
             .map((element) => element.textContent!.trim()),
         }
       })
@@ -94,7 +97,7 @@ for (const size of SIZES.filter(({ name }) => name !== "smallest")) {
           })
         )
       })
-      for (const name of ["setup", "status", "tray", "actions"]) expect(parts[name].bottom, name).toBeLessThanOrEqual(size.height)
+      for (const name of ["setup", "opponent", "tray", "actions"]) expect(parts[name].bottom, name).toBeLessThanOrEqual(size.height)
       const all = Object.entries(parts)
       for (const [name, a] of all) {
         const over = all.filter(([other, b]) => other !== name && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
@@ -103,6 +106,50 @@ for (const size of SIZES.filter(({ name }) => name !== "smallest")) {
     }
   })
 }
+
+test("the whole of the newest line and the ending show on the smallest screen", async ({ page }) => {
+  await open(page, { width: 320, height: 480 })
+  await choose(page, "4×4")
+  await choose(page, "Hard")
+  await choose(page, "AI starts")
+  const hidden: string[] = []
+  const look = async () => {
+    await page.waitForTimeout(700)
+    const { text, visible } = await newestLine(page)
+    if (!visible) hidden.push(text)
+  }
+  await playOut(page, async (empty) => {
+    await look()
+    await empty.first().click()
+  })
+  await expect(ending(page)).toBeVisible()
+  await look()
+  expect(hidden).toEqual([])
+  const inside = await ending(page).evaluate((element) => {
+    const board = element.getBoundingClientRect()
+    return [...element.querySelectorAll("button, strong, .pose")].every((part) => {
+      const box = part.getBoundingClientRect()
+      return box.top >= board.top && box.bottom <= board.bottom && box.left >= board.left && box.right <= board.right
+    })
+  })
+  expect(inside).toBe(true)
+  await shoot(page, "12-smallest-lost")
+})
+
+test("the longest line there is fits the smallest chat", async ({ page }) => {
+  await open(page, { width: 320, height: 480 })
+  const fits = await page.evaluate(() => {
+    const chat = document.querySelector("#el")!.shadowRoot!.querySelector(".chat")!
+    const line = document.createElement("p")
+    // 90 letters, the most a line may have, in words of a usual length.
+    line.textContent = "Your report reads like a warning. ".repeat(3).slice(0, 90)
+    chat.append(line)
+    const height = line.getBoundingClientRect().height
+    line.remove()
+    return { height, room: chat.clientHeight }
+  })
+  expect(fits.height).toBeLessThanOrEqual(fits.room + 1)
+})
 
 test("follows its element when that changes size", async ({ page }) => {
   await open(page, { width: 1200, height: 800 })

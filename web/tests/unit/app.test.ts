@@ -30,6 +30,9 @@ function open(options: { seed?: number } = {}) {
   }
 }
 
+/** What the opponent has said so far, oldest first. */
+const said = (root: ShadowRoot) => [...root.querySelectorAll("[data-line]")].map((line) => line.textContent!)
+
 const letTheAiMove = () => vi.advanceTimersByTimeAsync(500)
 
 beforeEach(() => {
@@ -61,7 +64,7 @@ describe("playing", () => {
       game.cells().find((cell) => !cell.dataset.side)!.click()
       await letTheAiMove()
     }
-    expect(game.text("headline")).toBe("The AI wins")
+    expect(game.text("headline")).toBe("You lost")
     expect(game.text("losses")).toBe("1")
     game.press("undo")
     expect(game.text("losses")).toBe("0")
@@ -148,5 +151,82 @@ describe("the host's controls", () => {
   it("remembers settings for next time", () => {
     open().choose("level", "hard")
     expect(open().root.querySelector<HTMLInputElement>('input[value="hard"]')!.checked).toBe(true)
+  })
+})
+
+describe("the opponent", () => {
+  const mood = (root: ShadowRoot) => root.querySelector<HTMLElement>('[data-part="portrait"]')!.dataset.mood
+
+  it("introduces itself, and somebody else sits down when the level changes", async () => {
+    const game = open()
+    expect(game.text("name")).toBe("Spike")
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(said(game.root)).toHaveLength(1)
+    game.choose("level", "max")
+    expect(game.text("name")).toBe("Max")
+    expect(said(game.root)).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(said(game.root)[0]).toMatch(/can't lose on this board|The best you can do is a draw/)
+  })
+
+  it("nags, then falls asleep and says nothing more, then wakes when you move", async () => {
+    const game = open()
+    await vi.advanceTimersByTimeAsync(13_000)
+    expect(mood(game.root)).toBe("drowsy")
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(mood(game.root)).toBe("asleep")
+    const before = said(game.root).length
+    await vi.advanceTimersByTimeAsync(600_000)
+    expect(said(game.root)).toHaveLength(before)
+    game.cells()[4].click()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(mood(game.root)).not.toBe("asleep")
+    expect(said(game.root).length).toBeGreaterThan(before)
+  })
+
+  it("dozes off when you undo over and over", async () => {
+    const game = open()
+    game.choose("board", "7x7")
+    for (const cell of [0, 6, 42]) {
+      game.cells()[cell].click()
+      await letTheAiMove()
+    }
+    game.press("undo")
+    game.press("undo")
+    expect(mood(game.root)).not.toBe("asleep")
+    game.press("undo")
+    expect(mood(game.root)).toBe("asleep")
+  })
+
+  it("takes over the board when you lose, and steps aside when asked", async () => {
+    const game = open()
+    game.choose("level", "hard")
+    game.choose("board", "4x4")
+    game.choose("starter", "ai")
+    await letTheAiMove()
+    while (game.text("headline") === "Your move") {
+      game.cells().find((cell) => !cell.dataset.side)!.click()
+      await letTheAiMove()
+    }
+    const ending = game.root.querySelector<HTMLElement>('[data-part="ending"]')!
+    expect(ending.hidden).toBe(true)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(ending.hidden).toBe(false)
+    expect(game.text("ending-title")).toBe("You lost, dear")
+    game.press("look")
+    expect(ending.hidden).toBe(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(ending.hidden).toBe(true)
+  })
+
+  it("says nothing while paused", async () => {
+    const game = open()
+    game.app.setPaused(true)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(said(game.root)).toHaveLength(0)
+    expect(vi.getTimerCount()).toBe(0)
+    game.app.setPaused(false)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(said(game.root)).toHaveLength(1)
   })
 })

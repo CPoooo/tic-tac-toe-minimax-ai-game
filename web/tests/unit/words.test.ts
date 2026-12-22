@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { newGame, outcome } from "../../src/game"
 import { BOARDS, DEFAULTS, type BoardName, type Settings } from "../../src/settings"
 import { LEVELS, type Level } from "../../src/engine/think"
-import { cannotLose, shortScore, status } from "../../src/ui/words"
+import { aboutOpponent, cannotLose, shortScore, status } from "../../src/ui/words"
 
 const opening = (change: Partial<Settings>) => {
   const settings = { ...DEFAULTS, ...change }
@@ -16,9 +16,9 @@ describe("claims about the AI", () => {
       (Object.keys(LEVELS) as Level[]).filter((level) => cannotLose({ ...DEFAULTS, board, level })).map((level) => `${board} ${level}`)
     )
     expect(claimed).toEqual(["3x3 hard", "3x3 max"])
-    expect(opening({ level: "max" })).toContain("can't lose")
-    expect(opening({ level: "medium" })).toContain("slips")
-    expect(opening({ board: "7x7", level: "max" })).not.toMatch(/lose|unbeatable/)
+    expect(aboutOpponent({ ...DEFAULTS, level: "max" })).toContain("can't lose")
+    expect(aboutOpponent({ ...DEFAULTS, level: "medium" })).toContain("slips")
+    expect(aboutOpponent({ ...DEFAULTS, board: "7x7", level: "max" })).not.toMatch(/lose|unbeatable/)
   })
 
   it("name the goal for each board", () => {

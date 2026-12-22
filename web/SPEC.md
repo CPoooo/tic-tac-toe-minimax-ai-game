@@ -43,7 +43,26 @@ Looking deeper isn't always playing better. In short trial matches on 5x5, six m
 ## What the game may claim
 
 - "Can't lose" appears only for Hard and Max on 3x3. A test plays both against every possible line of play, with every tied choice the AI could make.
+- The opponents make the same claim only in lines kept for those two cases. A test checks the rest.
 - Everywhere else it says how far it looked, and whether that reached the end of the game.
+
+## Opponents
+
+Each level is a character with its own face, voice and running joke, and it talks in a chat above the board.
+
+| Level | Who | Voice |
+| --- | --- | --- |
+| Easy | Biscuit, a biscuit | Sunny and forgetful. Insults you by accident |
+| Medium | Spike, a cactus | Cocky. Has read half a book on winning |
+| Hard | Beatrix, an owl | Impeccable manners, used as a weapon |
+| Max | Max, a machine in a crown | Contempt, with exact figures |
+
+- **It reacts to what happened.** A win you walked past, a square you left open, a fork, a block, a hint, an undo. The words are picked by `src/banter.ts` from what the search and the board show, so a line that states a fact is true.
+- **It calls your loss early.** "You lose in three moves" is said only when the search has proved it. A test plays games on from every call and checks that it is right and never late.
+- **It knows when to be quiet.** An ordinary move gets a remark 4 times in 10. Take too long and it nags once, then falls asleep. Undo three times running and it dozes off too. It wakes when you move.
+- **It can't handle losing.** Beat it and it melts down over several messages. Where it can't lose, a draw hurts just as much.
+- **The ending.** The opponent takes over the board and poses, or falls apart, with Rematch and See the board.
+- **House rules for the jokes.** They are about the moves, never about who the player is, and clean enough for anyone's screen. No line comes round again until its whole set has been told.
 
 ## Playing
 
@@ -62,6 +81,10 @@ src/engine/table.ts      transposition table
 src/engine/search.ts     minimax, alpha-beta, iterative deepening
 src/engine/think.ts      levels, hints and the comparison, on top of search
 src/engine/client.ts     runs think in a worker, cancels it, and copes without one
+src/opponents.ts         the four characters and every line they say
+src/banter.ts            what there is to remark on, and which line fits
+src/conversation.ts      typing pauses, and one message after another
+src/patience.ts          how long they wait for you before nodding off
 src/game.ts              the rules of a match, as pure functions over a list of moves
 src/settings.ts          the choices above, and reading them back from storage
 src/ui/                  view, words, drawing, sound
@@ -94,6 +117,7 @@ Game, on a phone and a desktop
 - [x] A whole game can be played by touch, by mouse and by keyboard.
 - [x] Every setting changes what it says it changes, and survives closing the game.
 - [x] Undo, Hint, Show scores and Compare work, and undo during thinking cancels the thinking.
+- [x] The opponent's face and all of its newest line show while you play, down to 320 x 480.
 - [x] Nothing scrolls sideways at 320 px, and every control is at least 44 px.
 - [x] Closing removes everything, and opening again works.
 
