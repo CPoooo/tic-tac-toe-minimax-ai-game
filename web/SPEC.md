@@ -38,6 +38,8 @@ Every setting changes the game or the search. Nothing is decoration.
 
 Depth alone doesn't make an easy opponent: with a decent estimate, one move of lookahead already beats a careless player on 5x5. So the lower levels also slip, and the game says so when they do.
 
+Looking deeper isn't always playing better. In short trial matches on 5x5, six moves ahead beat four moves ahead 10 to 6 with 10 draws, and on 7x7 nearly every game between the top levels was a draw. The estimate is simple, and past a point it matters more than depth.
+
 ## What the game may claim
 
 - "Can't lose" appears only for Hard and Max on 3x3. A test plays both against every possible line of play, with every tied choice the AI could make.
@@ -82,18 +84,18 @@ src/arcade.ts            mount(), the only thing a host page touches
 ## Acceptance checks
 
 Engine
-- [ ] Plain minimax on an empty 3x3 board looks at exactly 549,945 positions and scores all nine openings as draws.
-- [ ] All four combinations of pruning and memory give every move the same score, on every board.
-- [ ] Hard and Max never lose on 3x3 against every possible line of play, moving first or second.
-- [ ] The starter wins 4x4 by force.
-- [ ] The search stops on time and leaves the board as it found it.
+- [x] Plain minimax on an empty 3x3 board looks at exactly 549,945 positions and scores all nine openings as draws.
+- [x] All four combinations of pruning and memory give every move the same score, on every board.
+- [x] Hard and Max never lose on 3x3 against every possible line of play, moving first or second.
+- [x] The starter wins 4x4 by force.
+- [x] The search stops on time and leaves the board as it found it.
 
 Game, on a phone and a desktop
-- [ ] A whole game can be played by touch, by mouse and by keyboard.
-- [ ] Every setting changes what it says it changes, and survives closing the game.
-- [ ] Undo, Hint, Show scores and Compare work, and undo during thinking cancels the thinking.
-- [ ] Nothing scrolls sideways at 320 px, and every control is at least 44 px.
-- [ ] Closing removes everything, and opening again works.
+- [x] A whole game can be played by touch, by mouse and by keyboard.
+- [x] Every setting changes what it says it changes, and survives closing the game.
+- [x] Undo, Hint, Show scores and Compare work, and undo during thinking cancels the thinking.
+- [x] Nothing scrolls sideways at 320 px, and every control is at least 44 px.
+- [x] Closing removes everything, and opening again works.
 
 ## Left out
 
