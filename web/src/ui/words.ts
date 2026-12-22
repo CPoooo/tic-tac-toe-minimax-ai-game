@@ -20,7 +20,7 @@ const LEVEL_FACTS: Readonly<Record<Level, string>> = {
   max: "looks as far ahead as it can in 3 seconds.",
 }
 
-const SHORT_NUMBER = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
+const SHORT_NUMBER = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 2 })
 const boardsSeen = (n: number) => `${SHORT_NUMBER.format(n)} board${n === 1 ? "" : "s"}`
 
 /** Hard and Max are tested against every possible game on 3x3. No other pairing earns this claim. */
@@ -69,7 +69,7 @@ function aboutThought({ slipped, last, positions }: Thought): string {
   const { score } = best(last.scores)
   if (isDecided(score)) return score > 0 ? "it has a forced win" : "you have a forced win"
   if (last.complete) return "heading for a draw"
-  return `it saw ${last.depth} ahead, ${boardsSeen(positions)}`
+  return `it checked ${boardsSeen(positions)}`
 }
 
 function aboutHint({ last }: Thought): string {

@@ -129,14 +129,8 @@ const MOODS = ["calm", "pleased", "upset", "drowsy", "asleep"]
 for (const { level, name } of OPPONENTS) {
   test(`${name}'s face shows every mood, in the chat and on the ending`, async ({ page }) => {
     await choose(page, level)
-    await ending(page).evaluate((element: HTMLElement) => (element.hidden = false))
-    const pose = page.locator('[data-part="pose"]')
-    for (const mood of MOODS) {
-      for (const face of [portrait(page), pose]) {
-        await face.evaluate((element: HTMLElement, value) => (element.dataset.mood = value), mood)
-        expect(await moodsShowing(face), mood).toEqual([mood])
-      }
-      await shoot(page, `13-${name}-${mood}`)
+    for (const face of [portrait(page), page.locator('[data-part="pose"]')]) {
+      for (const mood of MOODS) expect(await moodsShowing(face, mood), mood).toEqual([mood])
     }
   })
 }
