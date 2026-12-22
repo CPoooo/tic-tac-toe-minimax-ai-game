@@ -28,7 +28,7 @@ async function open(page: Page, size: { width: number; height: number }): Promis
   await page.route("**/host", (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: `<!doctype html><meta name="viewport" content="width=device-width"><style>*{margin:9px;color:red}body{margin:0}#el{margin:0;width:100vw;height:100vh}button{font-size:4px;padding:40px}</style><div id="el"></div>`,
+      body: `<!doctype html><meta name="viewport" content="width=device-width"><style>*{margin:9px;color:red}html,body,#el{margin:0}#el{width:100vw;height:100vh}button{font-size:4px;padding:40px}</style><div id="el"></div>`,
     })
   )
   await page.route("**/arcade.js", (route) => route.fulfill({ contentType: "text/javascript", body: FILE }))
@@ -66,12 +66,40 @@ for (const size of SIZES) {
           sideways: game.scrollWidth - game.clientWidth,
           smallest: Math.min(...targets.flatMap(({ width, height }) => [width, height])),
           outside: targets.filter(({ left, right }) => left < 0 || right > innerWidth).length,
+          clipped: [...game.querySelectorAll<HTMLElement>("button, label, label span, strong, small, b, dt, dd, h2, p, .status span")]
+            .filter((element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).display !== "inline")
+            .map((element) => element.textContent!.trim()),
         }
       })
+      expect(fit.clipped).toEqual([])
       expect(fit.sideways).toBeLessThanOrEqual(0)
       expect(fit.outside).toBe(0)
       expect(fit.smallest).toBeGreaterThanOrEqual(SMALLEST_TAP - 0.5)
       await shoot(page, `10-${size.width}x${size.height}-${board[0]}`)
+    }
+  })
+}
+
+for (const size of SIZES.filter(({ name }) => name !== "smallest")) {
+  test(`shows the game without scrolling at ${size.width} x ${size.height}`, async ({ page }) => {
+    await open(page, size)
+    for (const board of ["3×3", "7×7"]) {
+      await choose(page, board)
+      const parts = await page.evaluate(() => {
+        const layout = document.querySelector("#el")!.shadowRoot!.querySelector(".layout")!
+        return Object.fromEntries(
+          [...layout.children].map((part) => {
+            const { left, top, right, bottom } = part.getBoundingClientRect()
+            return [part.className, { left, top, right, bottom }]
+          })
+        )
+      })
+      for (const name of ["setup", "status", "tray", "actions"]) expect(parts[name].bottom, name).toBeLessThanOrEqual(size.height)
+      const all = Object.entries(parts)
+      for (const [name, a] of all) {
+        const over = all.filter(([other, b]) => other !== name && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)
+        expect(over.map(([other]) => other), `overlapping ${name}`).toEqual([])
+      }
     }
   })
 }
