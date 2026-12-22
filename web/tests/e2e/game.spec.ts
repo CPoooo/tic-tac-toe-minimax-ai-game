@@ -63,17 +63,26 @@ test("the page keeps responding while Max thinks about 7×7", async ({ page }) =
   await choose(page, "Max")
   await cell(page, 24).click()
   await expect(headline(page)).toHaveText("Thinking…")
-  // Count frames for a second of thinking. A blocked page would draw almost none.
-  const frames = await page.evaluate(
+  // Ask the page to do something every few milliseconds and note the longest it kept us waiting.
+  // Counting drawn frames instead would measure the test machine's graphics, not the game.
+  const longestWait = await page.evaluate(
     () =>
       new Promise<number>((resolve) => {
         const end = performance.now() + 1000
-        let count = 0
-        const tick = () => (performance.now() < end ? (count++, requestAnimationFrame(tick)) : resolve(count))
-        requestAnimationFrame(tick)
+        let last = performance.now()
+        let longest = 0
+        const tick = () => {
+          const now = performance.now()
+          longest = Math.max(longest, now - last)
+          last = now
+          if (now < end) setTimeout(tick, 5)
+          else resolve(longest)
+        }
+        tick()
       })
   )
-  expect(frames).toBeGreaterThan(20)
+  // Searching on the page itself would hold it for up to three seconds.
+  expect(longestWait).toBeLessThan(200)
   await expect(headline(page)).toHaveText("Thinking…")
   await expect(detail(page)).toContainText("ahead")
   await shoot(page, "05-thinking")
