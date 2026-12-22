@@ -1,0 +1,42 @@
+import { expect, test, type Locator, type Page } from "@playwright/test"
+
+export const cells = (page: Page) => page.locator(".cell")
+export const cell = (page: Page, index: number) => cells(page).nth(index)
+export const headline = (page: Page) => page.locator('[data-part="headline"]')
+export const detail = (page: Page) => page.locator('[data-part="detail"]')
+export const marks = (page: Page) => page.locator('.cell:is([data-side="you"], [data-side="ai"])')
+export const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true })
+
+/** The radio itself is invisible, so press what a person would press: its label. */
+export async function choose(page: Page, name: string): Promise<void> {
+  await page.locator("label", { has: page.getByRole("radio", { name, exact: true }) }).click()
+}
+
+export async function flip(page: Page, name: string): Promise<void> {
+  await page.getByRole("switch", { name }).click()
+}
+
+/** Max may think for three seconds, more on a busy machine. */
+export const AI_TIMEOUT = 15_000
+
+export async function yourTurnOrOver(page: Page): Promise<string> {
+  await expect(headline(page)).toHaveText(/Your move|You win!|The AI wins|It's a draw/, { timeout: AI_TIMEOUT })
+  return (await headline(page).textContent())!
+}
+
+/** Plays a whole game, choosing squares with `pick`, and returns how it ended. */
+export async function playOut(page: Page, pick: (empty: Locator) => Promise<void>): Promise<string> {
+  let state = await yourTurnOrOver(page)
+  while (state === "Your move") {
+    const before = await marks(page).count()
+    await pick(page.locator('.cell[data-side=""]'))
+    await expect.poll(() => marks(page).count(), { timeout: AI_TIMEOUT }).toBeGreaterThan(before)
+    state = await yourTurnOrOver(page)
+  }
+  return state
+}
+
+export async function shoot(page: Page, name: string): Promise<void> {
+  const { project } = test.info()
+  await page.screenshot({ path: `test-results/shots/${project.name}-${name}.png`, animations: "disabled" })
+}
