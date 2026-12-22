@@ -50,6 +50,23 @@ export async function newestLine(page: Page): Promise<{ text: string; visible: b
     })
 }
 
+/** The moods whose features can actually be seen on a face. It should always be exactly one. */
+export async function moodsShowing(face: Locator): Promise<string[]> {
+  return face.locator("svg.face > g[class]").evaluateAll((groups) =>
+    groups
+      .filter((group) => {
+        const { width, height } = group.getBoundingClientRect()
+        return width > 0 && height > 0
+      })
+      .map((group) => group.getAttribute("class")!)
+  )
+}
+
+/** True when the status line has been cut short. */
+export async function statusCut(page: Page): Promise<boolean> {
+  return page.locator(".status").evaluate((status) => status.scrollWidth > status.clientWidth + 1)
+}
+
 export async function shoot(page: Page, name: string): Promise<void> {
   const { project } = test.info()
   await page.screenshot({ path: `test-results/shots/${project.name}-${name}.png`, animations: "disabled" })
