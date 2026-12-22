@@ -104,6 +104,17 @@ src/arcade.ts            mount(), the only thing a host page touches
 - Off until asked: no work on import, no sound, no network, nothing listening outside its element.
 - Under 40 KB gzipped, checked by a test.
 
+## Its own page
+
+Every change to `web/` on `main` goes to <https://cpoooo.github.io/tic-tac-toe-minimax-ai-game/> once all the tests pass. The steps are in `.github/workflows/web.yml`.
+
+- **One game, not two.** The page plays the same `arcade.js` a host page takes, instead of bundling the game again.
+- **It checks itself.** After publishing, it downloads every file from the live page and compares it with the one it built.
+- **It compares with the portfolio.** It says whether the portfolio carries this version. A difference is a warning and not a failure, because the portfolio takes a new version when it chooses to.
+- **The picture for shared links** is `public/social.png`. `npm run social` draws it again from the game's own faces.
+
+GitHub Pages has to be on, with GitHub Actions as its source. Until then the publishing step says so and does nothing.
+
 ## Acceptance checks
 
 Engine
@@ -120,6 +131,10 @@ Game, on a phone and a desktop
 - [x] The opponent's face and all of its newest line show while you play, down to 320 x 480.
 - [x] Nothing scrolls sideways at 320 px, and every control is at least 44 px.
 - [x] Closing removes everything, and opening again works.
+
+Its own page
+- [x] It plays the very file a host page takes.
+- [x] A shared link shows a title, a line and a 1200 x 630 picture.
 
 ## Left out
 

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "happy-dom": "^21.0.4",
@@ -13,11 +14,12 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run build:arcade && vite build",
     "build:arcade": "vite build --mode arcade && tsc -p tsconfig.types.json",
     "typecheck": "tsc",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "social": "node social/draw.ts"
   }
 }
