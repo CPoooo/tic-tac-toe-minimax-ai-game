@@ -1,0 +1,56 @@
+name: Browser game
+
+on:
+  pull_request:
+    paths: ["web/**", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/web.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The browsers come ready installed. Keep this version equal to @playwright/test in package-lock.json.
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, android, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build:arcade
+      - run: npm run test:e2e -- --project=${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.device }}
+          path: web/test-results
+          retention-days: 7

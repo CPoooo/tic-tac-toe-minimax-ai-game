@@ -1,0 +1,577 @@
+/*
+ * Scoped by the shadow root. A host can set the --arcade-* values on the element it
+ * passes to mount(); otherwise the game uses its own.
+ *
+ * Orange is always you and blue is always the AI, on the marks, the scores and the tally.
+ */
+:host {
+  display: block;
+}
+
+.game {
+  --bg: var(--arcade-bg, #cdeafd);
+  --panel: var(--arcade-panel, #ffffff);
+  --ink: var(--arcade-ink, #17294a);
+  --accent: var(--arcade-accent, #1f66d6);
+  --radius: var(--arcade-radius, 20px);
+  --soft: color-mix(in srgb, var(--ink) 72%, var(--panel));
+  --line: color-mix(in srgb, var(--ink) 14%, var(--panel));
+  --well: color-mix(in srgb, var(--accent) 11%, var(--panel));
+  --you: #ff7d33;
+  --you-edge: #cf5210;
+  --you-ink: #a63c05;
+  --ai: #3b8bf5;
+  --ai-edge: #1c5cb8;
+  --ai-ink: #1a55ad;
+  --tap: 44px;
+  --gap: 10px;
+  --side: 6px;
+
+  box-sizing: border-box;
+  container-type: size;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 16px/1.4 var(--arcade-font, ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+.layout {
+  display: grid;
+  justify-content: center;
+  grid-template-columns: min(100% - 2 * var(--side), 480px);
+  gap: var(--gap);
+  padding: var(--gap) 0 20px;
+}
+
+.layout > * {
+  min-width: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Choices */
+
+.setup {
+  display: grid;
+  gap: 6px;
+}
+
+.segments {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.7);
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+}
+
+.segments label {
+  position: relative;
+  display: grid;
+}
+
+.segments input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segments span {
+  display: grid;
+  place-items: center;
+  min-height: var(--tap);
+  border-radius: calc(var(--radius) * 0.7);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.segments input:checked + span {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 2px 0 var(--line), 0 0 0 1px var(--line);
+}
+
+.segments input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+
+/* What is happening */
+
+.status {
+  display: grid;
+  align-content: center;
+  min-height: 66px;
+  text-align: center;
+}
+
+.status strong {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+.status span {
+  font-size: 14px;
+  color: var(--soft);
+  text-wrap: balance;
+}
+
+/* The board */
+
+.tray {
+  --board: max(calc(var(--size) * var(--tap)), min(100cqw - 2 * var(--side), 480px, 100cqh - 262px));
+  position: relative;
+  justify-self: center;
+  width: var(--board);
+  margin-bottom: 8px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--ink) 22%, var(--panel)), 0 16px 26px -8px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+}
+
+.cell {
+  --cell: calc(var(--board) / var(--size));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font-size: clamp(13px, calc(var(--cell) * 0.24), 24px);
+  font-weight: 700;
+}
+
+/* The visible square sits inside the button, so neighbouring tap targets touch. */
+.cell::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--cell) * 0.055);
+  z-index: -1;
+  border-radius: calc(var(--cell) * 0.17);
+  background: color-mix(in srgb, var(--suit, var(--well)) calc(var(--tint, 0) * 55%), var(--well));
+  box-shadow: inset 0 2px 3px color-mix(in srgb, var(--ink) 12%, transparent);
+  transition: background-color 0.15s;
+}
+
+.cell[data-suits="ai"] {
+  --suit: var(--ai);
+}
+
+.cell[data-suits="you"] {
+  --suit: var(--you);
+}
+
+.cell[aria-disabled="true"] {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .cell[aria-disabled="false"]:hover::before {
+    background: color-mix(in srgb, var(--you) 24%, var(--panel));
+  }
+}
+
+.cell:focus-visible {
+  z-index: 1;
+  outline: none;
+}
+
+.cell:focus-visible::before {
+  outline: 3px solid var(--ink);
+}
+
+.cell.last::before {
+  background: color-mix(in srgb, var(--accent) 24%, var(--panel));
+}
+
+.cell.hinted::before {
+  background: color-mix(in srgb, var(--you) 30%, var(--panel));
+  outline: 3px dashed var(--you-edge);
+  outline-offset: -3px;
+}
+
+.cell svg {
+  width: 88%;
+  animation: land 0.32s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.cell svg * {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 17;
+}
+
+.cell[data-side="you"] .face {
+  stroke: var(--you);
+}
+
+.cell[data-side="you"] .edge {
+  stroke: var(--you-edge);
+}
+
+.cell[data-side="ai"] .face {
+  stroke: var(--ai);
+}
+
+.cell[data-side="ai"] .edge {
+  stroke: var(--ai-edge);
+}
+
+.cell svg .shine {
+  stroke: #fff;
+  stroke-width: 4;
+  opacity: 0.6;
+}
+
+.cell.winning svg {
+  animation: cheer 0.5s 0.25s ease-in-out 2;
+}
+
+.strike {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.strike line {
+  stroke: var(--ink);
+  stroke-width: 0.07;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.8;
+}
+
+.strike.shown {
+  visibility: visible;
+}
+
+.strike.shown line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.35s 0.15s ease-out;
+}
+
+/* Buttons */
+
+.actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 6px;
+  border-radius: calc(var(--radius) * 0.7);
+  background: var(--panel);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 20%, var(--panel));
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.action:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 20%, var(--panel));
+}
+
+.action[aria-disabled="true"] {
+  color: color-mix(in srgb, var(--ink) 58%, var(--panel));
+  cursor: default;
+  transform: none;
+}
+
+.action svg {
+  flex: none;
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.game:is([data-state="you-won"], [data-state="ai-won"], [data-state="draw"]) [data-action="new"],
+.action.wide {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 65%, #000);
+}
+
+.action.wide {
+  width: 100%;
+}
+
+.action.wide[aria-disabled="true"] {
+  background: color-mix(in srgb, var(--accent) 80%, var(--ink));
+  color: #fff;
+}
+
+/* Who starts, and the tally */
+
+.more {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-radius: calc(var(--radius) * 0.7);
+  background: var(--panel);
+  text-align: center;
+}
+
+.tally dt {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.tally dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally .you {
+  color: var(--you-ink);
+}
+
+.tally .ai {
+  color: var(--ai-ink);
+}
+
+/* How it thinks */
+
+.mind {
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.mind h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.mind p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.toggle b,
+.toggle small {
+  display: block;
+}
+
+.toggle b {
+  font-weight: 650;
+}
+
+.toggle small {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.toggle input {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 48%, var(--panel));
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.toggle input::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.toggle input:checked {
+  background: var(--accent);
+}
+
+.toggle input:checked::after {
+  transform: translateX(20px);
+}
+
+.legend {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.good-ai {
+  font-weight: 700;
+  color: var(--ai-ink);
+}
+
+.good-you {
+  font-weight: 700;
+  color: var(--you-ink);
+}
+
+.compare {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.compare ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare ol:empty,
+.compare p:empty {
+  display: none;
+}
+
+.compare li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  font-size: 14px;
+}
+
+.compare li b {
+  font-variant-numeric: tabular-nums;
+}
+
+.compare li i {
+  grid-column: 1 / -1;
+  height: 12px;
+  width: max(4px, calc(var(--share) * 100%));
+  border-radius: 6px;
+  background: var(--ai);
+}
+
+/* With room to spare, the board stays put on the left and everything else runs down the right. */
+@container (min-width: 720px) {
+  .layout {
+    grid-template-columns: auto minmax(0, 360px);
+    column-gap: 28px;
+    padding: 18px;
+  }
+
+  .layout > * {
+    grid-column: 2;
+  }
+
+  .layout > .tray {
+    --board: max(calc(var(--size) * var(--tap)), min(100cqw - 424px, 620px, 100cqh - 44px));
+    position: sticky;
+    top: 18px;
+    grid-area: 1 / 1 / span 5;
+    align-self: start;
+  }
+}
+
+@keyframes land {
+  from {
+    transform: scale(1.5) translateY(-12%);
+    opacity: 0;
+  }
+}
+
+@keyframes cheer {
+  50% {
+    transform: translateY(-8%) scale(1.06);
+  }
+}
+
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.paused * {
+  animation-play-state: paused !important;
+}
