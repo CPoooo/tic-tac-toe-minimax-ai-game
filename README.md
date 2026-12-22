@@ -1,13 +1,46 @@
-# Tic-Tac-Toe AI with Minimax Algorithm
+# Tic-tac-toe against minimax
 
-Welcome to my Tic-Tac-Toe AI project! This project allows you to play against an AI that uses the Minimax algorithm, a classic approach in game theory for decision-making.
+A small game against an AI that thinks ahead and shows you what it's thinking.
+
+**[Play it](https://cpoooo.github.io/tic-tac-toe-minimax-ai-game/)** (phone or computer, nothing to install)
+
+![A 5x5 game against Max. Every empty square shows how the AI scored it](docs/images/browser.jpg)
+
+On 3x3, the top two levels can't be beaten. A test plays them against every possible line of play. On the bigger boards the AI can't see to the end of the game, so there you have a chance. In the picture it has worked out that it's losing.
+
+- **Four boards,** from 3x3 to 7x7.
+- **Four opponents,** from a forgetful biscuit to a machine in a crown. They talk, and they don't take losing well.
+- **Show scores** writes what the AI thought on every square.
+- **Compare all four ways** runs the same position with and without its two shortcuts, so you can see how much work they save.
+
+## How it works
+
+The AI uses minimax: it tries every move, then every reply to that move, and so on, and picks the move whose worst outcome is best for it. On an empty 3x3 board that means looking at 549,945 positions.
+
+Two shortcuts save most of that work without changing the answer:
+
+- **Alpha-beta pruning** stops looking at a move once it's clearly worse than one already found.
+- **A transposition table** remembers positions it has already worked out.
+
+The search runs in the background, so the page never freezes. There are no runtime dependencies. The design, and why it has the settings it has, is in [`web/SPEC.md`](web/SPEC.md).
 
 ## Two versions
 
-- **`main.py`** is the original: a desktop game on a 3x3 board, in Python and Pygame. The rest of this page is about it.
-- **[`web/`](web)** is the browser version, in TypeScript. It has boards from 3x3 to 7x7, four levels, hints and undo. You can switch alpha-beta pruning and the transposition table on and off, and see what the AI thought of every square. How it works, and why it has the settings it has, is in [`web/SPEC.md`](web/SPEC.md).
+| Where | What |
+| --- | --- |
+| [`web/`](web) | The browser game above, in TypeScript |
+| [`main.py`](main.py) | The 2024 original, in Python with Pygame. 3x3, and it never loses either |
 
-To run the browser version, with Node 22 or newer:
+<img src="docs/images/python.png" width="260" alt="The Python version, with three O's in a row and the board turned red">
+
+## Run it yourself
+
+```bash
+git clone https://github.com/CPoooo/tic-tac-toe-minimax-ai-game.git
+cd tic-tac-toe-minimax-ai-game
+```
+
+The browser version needs Node 22 or newer:
 
 ```bash
 cd web
@@ -15,41 +48,11 @@ npm install
 npm run dev
 ```
 
-## Getting Started
+The Python version needs Python 3. Click a square to play, and press `r` for a new game:
 
-To play the game:
+```bash
+pip install pygame
+python main.py
+```
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/CPoooo/tic-tac-toe-minimax-ai-game
-   cd tic-tac-toe-ai
-   ```
-
-2. **Install dependencies:**
-   Ensure you have Python and Pygame installed. If not, install Pygame using pip:
-   ```bash
-   pip install pygame
-   ```
-
-3. **Run the game:**
-   Execute the `main.py` file to start playing against the AI:
-   ```bash
-   python main.py
-   ```
-
-4. **Gameplay Instructions:**
-   - The game starts with you (Player X) making the first move.
-   - Click on an empty cell to place your mark (X).
-   - The AI (Player O) uses the Minimax algorithm to determine its moves.
-   - The game ends when a player wins, or all cells are filled (draw).
-   - Press `r` to reset the game after it ends.
-
-## How the AI Works
-
-The AI uses the Minimax algorithm to determine the best move in a given game state:
-- **Minimax Algorithm:** This is a decision rule used in decision theory and game theory for minimizing the possible loss for a worst-case scenario.
-
-## Features
-
-- **Game State Management:** Tracks game states, checks for wins, draws, and manages player turns.
-- **Reset Functionality:** Allows resetting the game to play again.
+`npm test` in `web/` runs the tests of the rules and the search. Before a change to the browser game goes live, GitHub also plays it on an iPhone-sized, an Android-sized and a desktop screen.
