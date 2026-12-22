@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist-arcade/
+test-results/
+playwright-report/
