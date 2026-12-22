@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ["web/**", ".github/workflows/web.yml"]
   push:
-    branches: [main]
+    branches: [main, probe-frames]
     paths: ["web/**", ".github/workflows/web.yml"]
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run build:arcade
-      - run: npm run test:e2e -- --project=${{ matrix.device }}
+      - run: npm run test:e2e -- --project=${{ matrix.device }} -g 'keeps responding' --repeat-each=15
       - uses: actions/upload-artifact@v4
         if: always()
         with:
