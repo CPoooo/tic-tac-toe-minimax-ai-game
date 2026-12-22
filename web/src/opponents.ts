@@ -117,7 +117,7 @@ export const OPPONENTS: Readonly<Record<Level, Opponent>> = {
       loss: [
         ["You did it! You beat a biscuit!", "I'm not upset.", "I'm a LITTLE upset.", "OK it's gone. Hi! I'm Biscuit! Want to play?"],
         ["Oh no. I lost.", "But I had such a good feeling!", "It was hunger. It's always hunger.", "Again! Again! I'll look TWO moves ahead! (I can't.)"],
-        ["You won! Put it on your résumé!", "'Defeated a biscuit.'", "They'll ask about it in the interview.", "Play me again, you'll want a reference."],
+        ["You won! Put it on your resume!", "'Defeated a biscuit.'", "They'll ask about it in the interview.", "Play me again, you'll want a reference."],
       ],
       draw: [
         "A tie! We're exactly as clever as each other!",
