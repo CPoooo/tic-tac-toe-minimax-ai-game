@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs"
 import { gzipSync } from "node:zlib"
 import { expect, test, type Page } from "@playwright/test"
-import { AI_TIMEOUT, cell, cells, choose, ending, headline, marks, newestLine, playOut, shoot, yourTurnOrOver } from "./helpers"
+import { AI_TIMEOUT, cell, cells, choose, ending, headline, marks, newestLine, playOut, shoot, statusCut, yourTurnOrOver } from "./helpers"
 
 const FILE = readFileSync(new URL("../../dist-arcade/arcade.js", import.meta.url), "utf8")
 const MAX_GZIPPED = 40 * 1024
@@ -135,6 +135,29 @@ test("the whole of the newest line and the ending show on the smallest screen", 
   expect(inside).toBe(true)
   await shoot(page, "12-smallest-lost")
 })
+
+for (const size of [SIZES[0], { width: 1440, height: 900 }]) {
+  test(`the status line is never cut at ${size.width} x ${size.height}`, async ({ page }) => {
+    await open(page, size)
+    await choose(page, "7×7")
+    await choose(page, "Max")
+    const cut: string[] = []
+    const look = async () => {
+      if (await statusCut(page)) cut.push((await page.locator(".status").textContent())!)
+    }
+    for (const square of [24, 0, 6]) {
+      await cells(page).and(page.locator('[data-side=""]')).nth(square).click()
+      await page.waitForTimeout(1500)
+      await look()
+      await yourTurnOrOver(page)
+      await look()
+    }
+    await page.locator('[data-action="hint"]').click()
+    await expect(headline(page)).toHaveText(/^Try/, { timeout: AI_TIMEOUT })
+    await look()
+    expect(cut).toEqual([])
+  })
+}
 
 test("the longest line there is fits the smallest chat", async ({ page }) => {
   await open(page, { width: 320, height: 480 })

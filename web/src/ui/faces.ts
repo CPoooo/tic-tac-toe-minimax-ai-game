@@ -68,9 +68,12 @@ const DRAWINGS: Readonly<Record<Level, Drawing>> = {
       <g fill="#241638"><circle cx="35" cy="47" r="6"/><circle cx="65" cy="47" r="6"/></g>
       <path d="M21 45a14 14 0 0 1 28 0zM51 45a14 14 0 0 1 28 0z" fill="#5d4589"/>`,
     pleased: `
-      <g fill="#241638"><circle cx="38" cy="48" r="5.5"/><circle cx="68" cy="48" r="5.5"/></g>
-      <path d="M21 47a14 14 0 0 1 28 0zM51 47a14 14 0 0 1 28 0z" fill="#5d4589"/>
-      <path d="M23 53a14 14 0 0 0 24 0zM53 53a14 14 0 0 0 24 0z" fill="#5d4589"/>`,
+      <g fill="#241638"><circle cx="39" cy="47" r="5.5"/><circle cx="69" cy="47" r="5.5"/></g>
+      <path d="M21 46a14 14 0 0 1 28 0zM51 40a14 14 0 0 1 28 0z" fill="#5d4589"/>
+      <path d="M23 53a14 14 0 0 0 24 0zM53 53a14 14 0 0 0 24 0z" fill="#5d4589"/>
+      <path d="M52 27l26-8" stroke="#4a3572" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="65" cy="45" r="15.5" fill="none" stroke="#f7c843" stroke-width="3.5"/><path d="M79 52q7 14 0 28" fill="none" stroke="#f7c843" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M57 38l5-5" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
     upset: `
       <g fill="#241638"><circle cx="35" cy="45" r="8.5"/><circle cx="65" cy="45" r="8.5"/></g>
       <g fill="#fff"><circle cx="38" cy="42" r="2.5"/><circle cx="68" cy="42" r="2.5"/></g>
@@ -91,8 +94,8 @@ const DRAWINGS: Readonly<Record<Level, Drawing>> = {
     calm: `
       <path d="M31 52h12M57 52h12M40 68h20" stroke="#5ff0e4" stroke-width="5" stroke-linecap="round"/>`,
     pleased: `
-      <path d="M30 47l13 6M70 47l-13 6" stroke="#5ff0e4" stroke-width="5" stroke-linecap="round"/>
-      <path d="M38 66q14 9 25-5" fill="none" stroke="#5ff0e4" stroke-width="4.5" stroke-linecap="round"/>`,
+      <path d="M29 43l15 8M71 43l-15 8" stroke="#5ff0e4" stroke-width="6" stroke-linecap="round"/>
+      <path d="M32 58h36q-2 17-18 17T32 58z" fill="#5ff0e4"/><path d="M34 65h32M44 59v14M56 59v14" stroke="#0c1226" stroke-width="2.5"/>`,
     upset: `
       <g fill="none" stroke="#ff7d8c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="37" cy="50" r="5"/><circle cx="63" cy="50" r="5"/><path d="M36 69l6-5 5 6 6-6 5 6 6-5"/></g>`,
     drowsy: `

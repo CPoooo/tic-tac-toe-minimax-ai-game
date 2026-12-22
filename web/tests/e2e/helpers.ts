@@ -50,6 +50,28 @@ export async function newestLine(page: Page): Promise<{ text: string; visible: b
     })
 }
 
+/** The moods whose features can actually be seen on a face. It should always be exactly one. */
+export async function moodsShowing(face: Locator, asIf?: string): Promise<string[]> {
+  // One step, so the game can't redraw between setting a mood to try and looking at it.
+  return face.evaluate((element: HTMLElement, mood) => {
+    if (mood) {
+      element.dataset.mood = mood
+      element.closest<HTMLElement>(".ending")?.removeAttribute("hidden")
+    }
+    return [...element.querySelectorAll("svg.face > g[class]")]
+      .filter((group) => {
+        const { width, height } = group.getBoundingClientRect()
+        return width > 0 && height > 0
+      })
+      .map((group) => group.getAttribute("class")!)
+  }, asIf)
+}
+
+/** True when the status line has been cut short. */
+export async function statusCut(page: Page): Promise<boolean> {
+  return page.locator(".status").evaluate((status) => status.scrollWidth > status.clientWidth + 1)
+}
+
 export async function shoot(page: Page, name: string): Promise<void> {
   const { project } = test.info()
   await page.screenshot({ path: `test-results/shots/${project.name}-${name}.png`, animations: "disabled" })

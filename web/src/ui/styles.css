@@ -184,7 +184,8 @@ button {
   margin: 0 auto;
 }
 
-.face > g[class] {
+/* :where() keeps this weaker than the rules below that show one mood. */
+:where(.face > g[class]) {
   display: none;
 }
 
@@ -760,6 +761,15 @@ button {
     padding: 18px;
   }
 
+  .opponent {
+    grid-template-areas: "portrait chat" "status status";
+  }
+
+  /* There is room to read down from the top. */
+  .chat::before {
+    display: none;
+  }
+
   .layout > * {
     grid-column: 2;
   }
@@ -775,7 +785,7 @@ button {
 
 @container (min-width: 720px) and (min-height: 640px) {
   .layout {
-    --talk: 250px;
+    --talk: 220px;
   }
 
   .opponent {

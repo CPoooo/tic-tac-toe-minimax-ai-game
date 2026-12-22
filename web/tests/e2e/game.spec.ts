@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { AI_TIMEOUT, button, cell, cells, choose, detail, ending, flip, headline, lines, marks, newestLine, playOut, portrait, shoot, yourTurnOrOver } from "./helpers"
+import { AI_TIMEOUT, button, cell, cells, choose, detail, ending, flip, headline, lines, marks, moodsShowing, newestLine, playOut, portrait, shoot, yourTurnOrOver } from "./helpers"
 
 const BOARDS = ["3×3", "4×4", "5×5", "7×7"]
 const LEVELS = ["Easy", "Medium", "Hard", "Max"]
@@ -114,12 +114,24 @@ for (const { level, name } of OPPONENTS) {
     await expect(portrait(page)).toHaveAttribute("data-mood", "drowsy")
     await page.clock.runFor(14_000)
     await expect(portrait(page)).toHaveAttribute("data-mood", "asleep")
+    expect(await moodsShowing(portrait(page))).toEqual(["asleep"])
     await shoot(page, `09-${name}-asleep`)
     const said = await lines(page).count()
     await cell(page, 4).click()
     await page.clock.runFor(1000)
     await expect(portrait(page)).not.toHaveAttribute("data-mood", "asleep")
     await expect.poll(() => lines(page).count()).toBeGreaterThan(said)
+  })
+}
+
+const MOODS = ["calm", "pleased", "upset", "drowsy", "asleep"]
+
+for (const { level, name } of OPPONENTS) {
+  test(`${name}'s face shows every mood, in the chat and on the ending`, async ({ page }) => {
+    await choose(page, level)
+    for (const face of [portrait(page), page.locator('[data-part="pose"]')]) {
+      for (const mood of MOODS) expect(await moodsShowing(face, mood), mood).toEqual([mood])
+    }
   })
 }
 
@@ -130,7 +142,7 @@ test("losing hands the board to the opponent, and Rematch starts again", async (
   // The starter wins 4×4 by force, and taking the first empty square puts up no fight.
   expect(await playOut(page, (empty) => empty.first().click())).toBe("You lost")
   await expect(ending(page)).toContainText("You lost, dear")
-  await expect(page.locator('[data-part="pose"]')).toHaveAttribute("data-mood", "pleased")
+  expect(await moodsShowing(page.locator('[data-part="pose"]'))).toEqual(["pleased"])
   await shoot(page, "11-lost")
   await button(page, "Rematch").click()
   await expect(ending(page)).toBeHidden()

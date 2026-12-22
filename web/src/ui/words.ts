@@ -20,7 +20,8 @@ const LEVEL_FACTS: Readonly<Record<Level, string>> = {
   max: "looks as far ahead as it can in 3 seconds.",
 }
 
-const count = (n: number, noun: string) => `${n.toLocaleString("en-US")} ${noun}${n === 1 ? "" : "s"}`
+const SHORT_NUMBER = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 2 })
+const boardsSeen = (n: number) => `${SHORT_NUMBER.format(n)} board${n === 1 ? "" : "s"}`
 
 /** Hard and Max are tested against every possible game on 3x3. No other pairing earns this claim. */
 export function cannotLose({ board, level }: Settings): boolean {
@@ -56,7 +57,7 @@ export function status({ settings, game, outcome, thought, progress, hint, hinti
       : { headline: "You lost", detail: "Undo goes back a move" }
   }
   if (outcome.turn === "ai") {
-    return { headline: "Thinking…", detail: progress ? `${progress.depth} ahead, ${count(progress.positions, "position")}` : "" }
+    return { headline: "Thinking…", detail: progress ? `${progress.depth} ahead, ${boardsSeen(progress.positions)}` : "" }
   }
   if (hinting) return { headline: "Finding you a move…", detail: "" }
   if (hint) return { headline: `Try ${squareName(hint.cell, game.rules.size)}`, detail: aboutHint(hint) }
@@ -68,13 +69,13 @@ function aboutThought({ slipped, last, positions }: Thought): string {
   const { score } = best(last.scores)
   if (isDecided(score)) return score > 0 ? "it has a forced win" : "you have a forced win"
   if (last.complete) return "heading for a draw"
-  return `it looked ${last.depth} ahead, ${count(positions, "position")}`
+  return `it checked ${boardsSeen(positions)}`
 }
 
 function aboutHint({ last }: Thought): string {
   const { score } = best(last.scores)
-  if (isDecided(score)) return score > 0 ? "it forces a win" : "it holds out longest"
-  return last.complete ? "it holds the draw" : `best ${last.depth} ahead`
+  if (isDecided(score)) return score > 0 ? "forces a win" : "holds out longest"
+  return last.complete ? "holds the draw" : `best ${last.depth} ahead`
 }
 
 /** The big words when a game ends. */
@@ -106,6 +107,6 @@ export function contenderName({ pruning, memory }: SearchOptions): string {
 }
 
 export function aboutComparison({ agree, complete, depth }: Comparison): string {
-  const reach = complete ? "All four searched to the end of every game" : `All four looked ${count(depth, "move")} ahead`
+  const reach = complete ? "All four searched to the end of every game" : `All four looked ${depth} ${depth === 1 ? "move" : "moves"} ahead`
   return agree ? `${reach} and gave every square the same score.` : `${reach}, but their scores differ. That is a bug.`
 }
