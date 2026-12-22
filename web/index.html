@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tic-tac-toe minimax</title>
+    <meta
+      name="description"
+      content="Tic-tac-toe against a minimax AI, on boards from 3x3 to 7x7. Set how far it looks ahead, switch its shortcuts on and off, and see what it thinks of every square."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#8fd0fb" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='%23ff7d33' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#7cc6fb" /><stop offset="1" stop-color="#dcf3ff" /></linearGradient>
+        <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#58d3e6" /><stop offset="1" stop-color="#2a9be0" /></linearGradient>
+      </defs>
+      <path fill="url(#sky)" d="M0 0h1200v800H0z" />
+      <g fill="#fff" opacity=".85">
+        <path d="M120 190a34 34 0 0 1 58-24 46 46 0 0 1 86 12 28 28 0 0 1 4 56H142a24 24 0 0 1-22-44z" />
+        <path d="M880 130a30 30 0 0 1 52-20 40 40 0 0 1 74 10 25 25 0 0 1 4 50H900a21 21 0 0 1-20-40z" />
+        <path d="M560 300a22 22 0 0 1 38-15 30 30 0 0 1 55 8 18 18 0 0 1 3 36h-82a16 16 0 0 1-14-29z" opacity=".7" />
+      </g>
+      <path fill="url(#sea)" d="M0 600h1200v200H0z" />
+      <path fill="#fff" opacity=".5" d="M80 640h90v5H80zM980 630h120v5H980zM520 622h60v4h-60z" />
+      <path fill="#f6e2a8" d="M0 735c220-60 420-20 640-34s380-50 560 6v93H0z" />
+      <path fill="#7fd04b" d="M0 765c260-52 430-8 660-20s360-34 540 12v43H0z" />
+    </svg>
+    <header>
+      <h1>Tic-tac-toe</h1>
+      <button type="button" id="sound" aria-pressed="false">Sound off</button>
+    </header>
+    <main id="game"></main>
+    <script type="module" src="./src/site/main.ts"></script>
+  </body>
+</html>
